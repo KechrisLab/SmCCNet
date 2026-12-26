@@ -29,7 +29,7 @@ fastAutoSmCCNet(
 )
 }
 \arguments{
-\item{X}{A list of matrices with same set and order of subjects (\eqn{n}).}
+\item{X}{A list of matrices with same set and order of subjects (\eqn{n}), where rows represent subjects and columns represent features.}
 
 \item{Y}{Phenotype variable of either numeric or binary, for binary variable, for binary \eqn{Y}, it should be binarized to 0,1 before running this function.}
 
