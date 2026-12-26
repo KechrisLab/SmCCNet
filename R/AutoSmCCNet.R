@@ -187,7 +187,7 @@ classifierEval <- function(obs, pred, EvalMethod = 'accuracy',
 #' Refer to the automated SmCCNet vignette for more information.
 #' 
 #' 
-#' @param X A list of matrices with same set and order of subjects (\eqn{n}). 
+#' @param X A list of matrices with same set and order of subjects (\eqn{n}), where rows represent subjects and columns represent features.
 #' @param Y Phenotype variable of either numeric or binary, for binary variable, for binary \eqn{Y}, it should be binarized to 0,1 before running this function.
 #' @param AdjustedCovar A data frame of covariates of interest to be adjusted for through regressing-out approach, argument preprocess need to be set to TRUE if adjusting covariates are supplied.
 #' @param Kfold Number of folds for cross-validation, default is set to 5.
@@ -292,6 +292,36 @@ fastAutoSmCCNet <- function(X, Y, AdjustedCovar = NULL, preprocess = FALSE, Kfol
   vcat("* Welcome to Automated SmCCNet! *\n")
   vcat("**********************************\n")
   vcat("\n")
+  
+  # Validate input dimensions before preprocessing
+  if (!is.list(X) || is.data.frame(X) || length(X) == 0) {
+    stop('User must provide a non-empty list of omics matrices or data frames.')
+  }
+  x_dims <- lapply(X, dim)
+  if (any(vapply(x_dims, function(d) is.null(d) || length(d) != 2L, logical(1)))) {
+    stop('Each element of X must be a 2D matrix or data frame (rows = subjects, columns = features).')
+  }
+  n_subjects <- vapply(X, nrow, integer(1))
+  if (n_subjects[1] == 0L || length(unique(n_subjects)) != 1L) {
+    stop('All matrices in X must have the same non-zero number of rows (rows = subjects, columns = features).')
+  }
+  n_y <- nrow(as.matrix(Y))
+  if (n_subjects[1] != n_y) {
+    stop(paste0(
+      'Number of rows (subjects) in X (', n_subjects[1],
+      ') must match the number of observations in Y (', n_y,
+      '). Ensure rows represent subjects and columns represent features.'
+    ))
+  }
+  if (isTRUE(preprocess) && !is.null(AdjustedCovar)) {
+    n_covar <- nrow(as.data.frame(AdjustedCovar))
+    if (n_covar != n_subjects[1]) {
+      stop(paste0(
+        'Number of rows (subjects) in AdjustedCovar (', n_covar,
+        ') must match the number of rows (subjects) in X (', n_subjects[1], ').'
+      ))
+    }
+  }
   
   # Preprocess?
   if (preprocess == TRUE)
